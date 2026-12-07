@@ -16,3 +16,7 @@ server.pid
 .vscode/
 .idea/
 .DS_Store
+shot_*.png
+!docs/screenshot.png
+!icon_preview.png
+!icon_master.png
