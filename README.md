@@ -1,0 +1,80 @@
+# 闪记 · FlashNote
+
+一款兼容 [FlashPad](https://www.haoxg.net) 1.7.x 数据格式的轻量笔记工具，**内置 WebDAV 云同步**。
+
+原版 FlashPad 好用但没有同步，这个版本重写了界面与同步，数据格式保持完全互通 —— 可以直接打开原版的 `Data` 目录，也可以随时换回原版。
+
+![界面](docs/screenshot.png)
+
+## 特性
+
+- **数据零迁移**：直接读写 `Data\{GUID}.txt`（UTF-16 LE + BOM），与原版字节级一致
+- **内置云同步**：WebDAV（坚果云 / Nextcloud / 群晖），AES-256-GCM 加密后上传
+- **全局热键**：默认 `Alt+Z` 唤出/收起，可在设置里录制更换
+- **多页 + 全局搜索 + 回收站**：交互对齐原版习惯
+- **托盘常驻、单实例**：不占任务栏
+- **明暗双主题**，跟随系统
+- 单文件 exe，无需安装 Python
+
+## 快捷键
+
+| 操作 | 按键 |
+|---|---|
+| 唤出 / 收起窗口 | `Alt+Z`（可改） |
+| 新建页面 | `Ctrl+N` |
+| 搜索 | `Ctrl+K` |
+| 删除当前页 | `Ctrl+W` |
+| 立即保存 | `Ctrl+S` |
+| 退出搜索 / 收起 | `Esc` |
+
+## 从源码运行
+
+```bash
+pip install pywebview requests cryptography pystray pillow
+python app.py
+```
+
+首次启动会自动寻找 FlashPad 数据目录；找不到就到「设置 → 数据目录」手动指定。
+
+## 打包
+
+```bash
+pip install pyinstaller
+python -m PyInstaller build.spec --noconfirm --clean
+# 产物 dist/FlashNote.exe（约 25 MB，Python 运行时 + WebView2 桥接占大头）
+```
+
+## 图标
+
+图标由 `make_icon.py` 生成，按尺寸分级（16–24px 用简化版，32px 以上用完整版），
+十档尺寸打进 `app.ico`。设计过程与调研见 [docs/图标设计思路.md](docs/图标设计思路.md)。
+
+同一脚本可重出图：
+
+```bash
+python make_icon.py    # -> app.ico, icon_master.png, icon_preview.png
+```
+
+## 数据格式
+
+```
+Data/{GUID}.txt = BOM(FF FE) + UTF-16 LE
+  第1行  滚动位置
+  第2行  页面标题
+  第3行  0（保持原值）
+  第4行  空行
+  之后   正文，全部以 CRLF 结尾
+```
+
+空页固定 28 字节。`Data.recycle/index.ini` 是 UTF-8 BOM 的明文 INI。
+`Config.ini` 与原版共用，默认不参与同步（窗口坐标、热键是每台机器自己的事）。
+
+## 注意
+
+- 不要和原版 FlashPad **同时**打开同一个数据目录，会互相覆盖。
+- 加密密码一旦丢失，云端数据无法恢复；所有设备必须用同一个密码。
+- WebDAV 应用密码用 Windows DPAPI 加密存储，换用户/换机器无法解密。
+
+## License
+
+MIT
