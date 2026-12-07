@@ -24,7 +24,7 @@ from store import Store, new_guid
 import sync as syncmod
 
 APP_NAME = "闪记 FlashNote"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 EXE_NAME = "FlashNote"
 CONF_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "FlashNote")
 OLD_CONF_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "FlashPad2")
@@ -176,6 +176,7 @@ class Api:
                 "theme": conf.get("theme", "auto"),
                 "auto_sync": bool(conf.get("auto_sync")),
                 "hotkey": conf.get("hotkey", "alt+z"),
+                "md_preview_default": bool(conf.get("md_preview_default")),
                 "hotkey_display": display_hotkey(conf.get("hotkey", "alt+z")),
                 "sync": {
                     "url": sync_conf.get("url", ""),
@@ -262,6 +263,43 @@ class Api:
         STORE = Store(path)
         return {"ok": True, "data_root": path}
 
+    def open_md(self):
+        """打开外部 Markdown 文件，只读返回内容。"""
+        try:
+            res = WIN.create_file_dialog(
+                webview.OPEN_DIALOG, allow_multiple=False,
+                file_types=("Markdown (*.md;*.markdown;*.mdown)", "文本 (*.txt)", "所有文件 (*.*)"))
+        except Exception as e:
+            return {"ok": False, "error": f"打开对话框失败：{e}"}
+        if not res:
+            return {"ok": False}
+        path = res[0] if isinstance(res, (list, tuple)) else res
+        try:
+            raw = open(path, "rb").read()
+        except Exception as e:
+            return {"ok": False, "error": f"读取失败：{e}"}
+        text = None
+        for enc in ("utf-8-sig", "utf-8", "gbk", "utf-16"):
+            try:
+                text = raw.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        if text is None:
+            text = raw.decode("utf-8", "replace")
+        return {"ok": True, "name": os.path.basename(path), "text": text, "path": path}
+
+    def open_external(self, url: str):
+        """预览里的链接用系统浏览器打开。"""
+        try:
+            if url and url.lower().startswith(("http://", "https://")):
+                import webbrowser
+                webbrowser.open(url)
+                return {"ok": True}
+        except Exception:
+            pass
+        return {"ok": False}
+
     def open_data_dir(self):
         store = ensure_store()
         if store:
@@ -322,7 +360,7 @@ class Api:
 
     def set_conf(self, patch: dict):
         conf = load_conf()
-        for k in ("theme", "hotkey", "auto_sync", "data_root"):
+        for k in ("theme", "hotkey", "auto_sync", "data_root", "md_preview_default"):
             if k in (patch or {}):
                 conf[k] = patch[k]
         save_conf(conf)
@@ -551,6 +589,25 @@ def probe(win):
             time.sleep(1.2)
         except Exception:
             pass
+    if "--preview-file" in sys.argv:
+        # 验收用：直接把一个 .md 塞进阅读模式，跳过文件对话框
+        try:
+            path = sys.argv[sys.argv.index("--preview-file") + 1]
+            text = open(path, "rb").read().decode("utf-8-sig", "replace")
+            js = ("MD.reader = {name: %s, text: %s}; setView('reader');"
+                  % (json.dumps(os.path.basename(path), ensure_ascii=False),
+                     json.dumps(text, ensure_ascii=False)))
+            win.evaluate_js(js)
+            time.sleep(1.5)
+            log("[probe] PREVIEW ok=%d chars" % len(text))
+        except Exception as e:
+            log("[probe] PREVIEW 失败: %s" % e)
+    if "--editor-preview" in sys.argv:
+        try:
+            win.evaluate_js("document.querySelector('#btnPreview').click()")
+            time.sleep(1.2)
+        except Exception as e:
+            log("[probe] EDITOR-PREVIEW 失败: %s" % e)
     for expr, tag in [
         ("document.title", "TITLE"),
         ("document.readyState", "READY"),

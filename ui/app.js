@@ -55,10 +55,12 @@ async function boot() {
   $('#verText').textContent = d.version || '0.1.0';
   fillSyncForm(S.conf.sync || {});
   $('#hotkeyInput').value = S.conf.hotkey_display || 'Alt + Z';
+  $('#mdDefault').checked = !!S.conf.md_preview_default;
   renderSync();
   renderList();
   if (S.pages.length) select(S.pages[0].id);
   else showEmpty(true);
+  if (S.conf.md_preview_default && S.pages.length) setView('preview');
   if (native()) api('ready', `pages=${S.pages.length} sel=${S.sel} first=${S.pages[0] && S.pages[0].id} titles=${S.pages.map(p=>p.title).join('|')}`).catch(() => {});
 }
 
@@ -116,6 +118,7 @@ function select(id) {
   S.dirty = false;
   $('#charCount').textContent = `${(p.body || '').length} 字`;
   renderList();
+  if (MD.mode === 'preview') renderMd(p.body || '');
   $('#body').scrollTop = 0;
   setTimeout(() => $('#body').focus(), 30);
 }
@@ -217,6 +220,82 @@ async function reloadPages() {
   S.pages = d.pages || [];
   renderList();
   if (keep && S.pages.some((p) => p.id === keep)) select(keep);
+}
+
+
+/* ------------------------------------------------------------- Markdown */
+const MD = { mode: 'edit', reader: null };
+
+function stripFrontMatter(text) {
+  if (!/^---\r?\n/.test(text)) return text;
+  const end = text.indexOf('\n---', 4);
+  if (end < 0) return text;
+  return text.slice(text.indexOf('\n', end + 1) + 1);
+}
+
+function renderMd(text) {
+  const target = $('#mdView');
+  if (!window.marked) {
+    target.textContent = text;
+    return;
+  }
+  const src = stripFrontMatter(text || '');
+  try {
+    target.innerHTML = window.marked.parse(src, { gfm: true, breaks: false });
+  } catch (e) {
+    target.textContent = text;
+  }
+  // 外链在应用里点会跳走，拦掉
+  target.querySelectorAll('a[href]').forEach((a) => {
+    a.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      if (native()) api('open_external', a.getAttribute('href'));
+    });
+  });
+}
+
+function setView(kind) {
+  MD.mode = kind;
+  const inEditor = kind === 'edit';
+  // 阅读外部文件时把侧栏和标题栏一起收掉，只留一页纸
+  document.body.classList.toggle('reading', kind === 'reader');
+  $('#readerBar').classList.toggle('show', kind === 'reader');
+  $('#readerName').textContent = kind === 'reader' && MD.reader ? MD.reader.name : '';
+  $('.editor-wrap').classList.toggle('hide', !inEditor);
+  $('#previewWrap').classList.toggle('show', !inEditor);
+  $('#btnPreview').classList.toggle('on', kind !== 'edit');
+  $('#empty').classList.toggle('show', inEditor && !S.pages.length);
+
+  if (kind === 'preview') {
+    renderMd($('#body').value);
+    $('#savedAt').textContent = 'Markdown 预览 · Ctrl+E 返回';
+    $('#previewWrap').scrollTop = 0;
+  } else if (kind === 'reader') {
+    renderMd(MD.reader ? MD.reader.text : '');
+    $('#savedAt').textContent = '只读预览 · Esc 返回';
+    $('#previewWrap').scrollTop = 0;
+  } else {
+    $('#savedAt').textContent = '';
+  }
+}
+
+function togglePreview() {
+  if (MD.mode === 'reader') { closeReader(); return; }
+  setView(MD.mode === 'preview' ? 'edit' : 'preview');
+}
+
+function closeReader() {
+  MD.reader = null;
+  setView('edit');
+  if (S.sel) select(S.sel);
+}
+
+async function openMd() {
+  if (!native()) { toast('预览模式没有文件对话框'); return; }
+  const r = await api('open_md');
+  if (!r || !r.ok) { if (r && r.error) toast(r.error); return; }
+  MD.reader = { name: r.name, text: r.text };
+  setView('reader');
 }
 
 /* ------------------------------------------------------------- 抽屉 */
@@ -413,6 +492,9 @@ function hkHint(text, bad) {
 $('#title').addEventListener('input', markDirty);
 $('#body').addEventListener('input', markDirty);
 $('#btnNew').onclick = newPage;
+$('#btnPreview').onclick = togglePreview;
+$('#btnCloseReader').onclick = closeReader;
+$('#btnOpenMd').onclick = openMd;
 $('#btnSettings').onclick = () => openDrawer('#drawer');
 $('#btnSync').onclick = doSync;
 $('#btnRecycle').onclick = async () => {
@@ -433,6 +515,7 @@ $('#btnPick').onclick = async () => {
 $('#btnSaveSync').onclick = saveSync;
 $('#btnTest').onclick = testSync;
 $('#autoSync').onchange = () => native() && api('set_conf', { auto_sync: $('#autoSync').checked });
+$('#mdDefault').onchange = () => native() && api('set_conf', { md_preview_default: $('#mdDefault').checked });
 $('#themeSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -450,10 +533,12 @@ document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'n') { e.preventDefault(); newPage(); }
   else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); $('#search').select(); }
+  else if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); togglePreview(); }
   else if (mod && e.key.toLowerCase() === 'w' && S.sel) { e.preventDefault(); removePage(S.sel); }
   else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); flush(); }
   else if (e.key === 'Escape') {
-    if (document.querySelector('.drawer.show')) closeDrawers();
+    if (MD.mode !== 'edit') { closeReader(); }
+    else if (document.querySelector('.drawer.show')) closeDrawers();
     else if (S.query) { S.query = ''; $('#search').value = ''; renderList(); }
     else if (native()) api('hide_window');
   }

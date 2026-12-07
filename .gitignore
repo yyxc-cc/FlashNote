@@ -5,6 +5,9 @@ dist/
 *.spec.bak
 release/
 
+# 验收用的临时目录（截图、样例 md、抓窗口脚本）
+tmp/
+
 # 本地文件
 config.json
 sync_state.json
