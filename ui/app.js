@@ -20,18 +20,24 @@ const S = {
 /* ------------------------------------------------------------ mock 数据 */
 const MOCK = {
   ok: true,
-  version: '0.1.0',
-  conf: { data_root: 'C:\\Users\\jhn\\Downloads\\flashpad-1.7.2\\FlashPad-1.7.2', theme: 'auto', auto_sync: true },
+  version: '0.3.0',
+  conf: { data_root: 'C:////Users////you////AppData////Roaming////FlashNote////Data', theme: 'auto', auto_sync: true },
   sync: { configured: true, state: 'ok', text: '已同步' },
   pages: [
-    { id: 'a', title: 'VPN 账号密码', excerpt: '办公网 VPN 到期时间 2027-03', body: '办公网 VPN\n\n账号：example@corp.com\n密码：********\n到期：2027-03\n\n连接地址 vpn.example.com', updated: 0 },
-    { id: 'b', title: '服务器与数据库', excerpt: '测试库 10.0.0.21 / 生产库 10.0.0.31', body: '测试库 10.0.0.21:3306\n生产库 10.0.0.31:3306\n\n统一走跳板机，别直连。', updated: 0 },
-    { id: 'c', title: '常用命令备忘', excerpt: 'git 撤销最后一次提交，保留改动', body: 'git reset --soft HEAD^\n\n看端口占用\nnetstat -ano | findstr :8080', updated: 0 },
-    { id: 'd', title: '证书到期提醒', excerpt: '通配符证书 2026-12-20 到期', body: '通配符证书 2026-12-20 到期\n续签走 Let\'s Encrypt，脚本在 /opt/cert/renew.sh', updated: 0 },
-    { id: 'e', title: '买书清单', excerpt: '《设计数据密集型应用》', body: '《设计数据密集型应用》\n《重构》第二版', updated: 0 },
+    { id: 'a', title: '今天要做的事', excerpt: '把同步跑通 · 写完说明 · 顺手截图',
+      body: '- 把同步跑通，两端各确认一遍\n- 写一页说明，别让人猜怎么用\n- 把手头的稿子过一遍，标出要改的三处\n- 顺手截一张图\n- 周五前把机酒定下来\n- 给妈回个电话\n\n三点前做完，剩下的时间留给别的事。', updated: 0 },
+    { id: 'b', title: 'Markdown 试用', excerpt: '表格、代码、引用都能用',
+      body: '| 快捷键 | 作用 |\n|---|---|\n| Ctrl+E | 预览 |\n| Ctrl+O | 打开 .md |\n\n```python\nprint("hello")\n```\n\n> 引用只留一根竖线，看着比整块底色安静。', updated: 0 },
+    { id: 'c', title: '读书摘录', excerpt: '把复杂留给自己，把简单留给别人。',
+      body: '"把复杂留给自己，把简单留给别人。"\n\n好工具的标准不是功能多，是你不用读说明书。', updated: 0 },
+    { id: 'd', title: '出行清单', excerpt: '身份证 · 充电头 · 耳机 · 伞',
+      body: '- 身份证\n- 充电头\n- 耳机\n- 伞', updated: 0 },
+    { id: 'e', title: '一条灵感', excerpt: '窗口应该比念头更快',
+      body: '窗口应该比念头更快。\n\n按下去就出现，写完就没有负担 —— 这一条比任何功能都重要。', updated: 0 },
   ],
   recycle: [],
 };
+
 
 /* ------------------------------------------------------------- 启动 */
 async function boot() {
