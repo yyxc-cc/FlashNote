@@ -18,6 +18,16 @@ import threading
 import time
 import traceback
 
+# WebView2 在受限环境里（沙箱、远程桌面、部分虚拟机、老显卡驱动）会白屏：
+# 控制器建起来了、页面也导航了，但合成器不出像素。关掉 GPU 合成最稳。
+# 沙箱环境还要补 --no-sandbox，否则 Chromium 子进程起不来。
+_ARGS = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
+if "--disable-gpu" not in _ARGS:
+    _ARGS = (_ARGS + " --disable-gpu").strip()
+if "--no-sandbox" not in _ARGS and any(k.startswith("CODEBUDDY_") for k in os.environ):
+    _ARGS += " --no-sandbox"
+os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = _ARGS
+
 import webview
 
 from store import Store, new_guid
@@ -630,6 +640,11 @@ def probe(win):
 
 
 def main():
+    if "--install" in sys.argv or "--uninstall" in sys.argv:
+        import installer
+        installer.cli(sys.argv)
+        return
+
     migrate_old_conf()
     os.makedirs(CONF_DIR, exist_ok=True)
     global WIN

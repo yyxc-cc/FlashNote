@@ -62,6 +62,47 @@ python -m PyInstaller build.spec --noconfirm --clean
 # 产物 dist/FlashNote.exe（约 25 MB，Python 运行时 + WebView2 桥接占大头）
 ```
 
+## 安装到本机
+
+exe 本身是绿色的，双击就能用。想让它进开始菜单、开机自启、并且在「设置 → 应用」里能正常卸载，跑一次：
+
+```powershell
+.\dist\FlashNote.exe --install
+```
+
+全部在当前用户下完成，**不弹 UAC**：
+
+| 动作 | 位置 |
+|---|---|
+| 复制程序 | `%LOCALAPPDATA%\Programs\FlashNote\FlashNote.exe` |
+| 开始菜单 | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\闪记 FlashNote.lnk` |
+| 桌面图标 | `%USERPROFILE%\Desktop\闪记 FlashNote.lnk` |
+| 开机自启 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\FlashNote` |
+| 卸载入口 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\FlashNote` |
+
+只要开始菜单、不占桌面：
+
+```powershell
+.\dist\FlashNote.exe --install --no-desktop
+```
+
+卸载（等价于「设置 → 应用 → 闪记 FlashNote」）：
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\FlashNote\FlashNote.exe" --uninstall
+```
+
+卸载只删程序目录、快捷方式和注册表项，**`%APPDATA%\FlashNote` 里的配置与笔记原样保留**。
+exe 没法删掉自己，所以最后一步交给一个 detached 的 `cmd`：等本进程退出、文件锁释放后清空安装目录并自毁脚本。
+
+`install.ps1` 是同样流程的 PowerShell 外壳（复制 exe，再把参数递给 exe 自己处理——快捷方式必须由 `IShellLink` 生成，PowerShell 造出来的系统不认）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
+powershell -ExecutionPolicy Bypass -File install.ps1 -NoDesktop
+powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+```
+
 ## 图标
 
 图标由 `make_icon.py` 生成，按尺寸分级（16–24px 用简化版，32px 以上用完整版），
