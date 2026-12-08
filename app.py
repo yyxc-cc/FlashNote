@@ -34,7 +34,7 @@ from store import Store, new_guid
 import sync as syncmod
 
 APP_NAME = "闪记 FlashNote"
-VERSION = "0.3.0"
+VERSION = "0.3.3"
 EXE_NAME = "FlashNote"
 CONF_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "FlashNote")
 OLD_CONF_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "FlashPad2")
@@ -275,15 +275,19 @@ class Api:
 
     def open_md(self):
         """打开外部 Markdown 文件，只读返回内容。"""
+        log("[open_md] 请求打开对话框")
         try:
             res = WIN.create_file_dialog(
                 webview.OPEN_DIALOG, allow_multiple=False,
                 file_types=("Markdown (*.md;*.markdown;*.mdown)", "文本 (*.txt)", "所有文件 (*.*)"))
         except Exception as e:
+            log("[open_md] 对话框异常: " + traceback.format_exc(limit=3))
             return {"ok": False, "error": f"打开对话框失败：{e}"}
         if not res:
+            log("[open_md] 用户取消或对话框没返回路径")
             return {"ok": False}
         path = res[0] if isinstance(res, (list, tuple)) else res
+        log("[open_md] 选中 " + str(path))
         try:
             raw = open(path, "rb").read()
         except Exception as e:

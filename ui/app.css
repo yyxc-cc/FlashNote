@@ -79,6 +79,7 @@ html, body {
   display: flex; align-items: center; justify-content: space-between;
   padding: 2px 8px 12px;
 }
+.side-acts { display: flex; align-items: center; gap: 1px; flex: 0 0 auto; }
 .brand { font-size: 15px; font-weight: 700; letter-spacing: .5px; color: var(--text); }
 .brand i {
   font-style: normal; font-weight: 600; font-size: 9.5px;

@@ -15,7 +15,7 @@ from ctypes import wintypes
 
 APP_NAME = "闪记 FlashNote"
 EXE_NAME = "FlashNote.exe"
-VERSION = "0.3.0"
+VERSION = "0.3.3"
 PUBLISHER = "yyxc-cc"
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"

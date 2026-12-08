@@ -299,7 +299,8 @@ function closeReader() {
 async function openMd() {
   if (!native()) { toast('预览模式没有文件对话框'); return; }
   const r = await api('open_md');
-  if (!r || !r.ok) { if (r && r.error) toast(r.error); return; }
+  if (!r) { toast('打开文件没有响应'); return; }
+  if (!r.ok) { toast(r.error || '已取消'); return; }
   MD.reader = { name: r.name, text: r.text };
   setView('reader');
 }
@@ -501,6 +502,7 @@ $('#btnNew').onclick = newPage;
 $('#btnPreview').onclick = togglePreview;
 $('#btnCloseReader').onclick = closeReader;
 $('#btnOpenMd').onclick = openMd;
+$('#btnOpenDoc').onclick = openMd;
 $('#btnSettings').onclick = () => openDrawer('#drawer');
 $('#btnSync').onclick = doSync;
 $('#btnRecycle').onclick = async () => {
@@ -538,6 +540,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target && e.target.id === 'hotkeyInput') return;
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'n') { e.preventDefault(); newPage(); }
+  else if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); openMd(); }
   else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); $('#search').select(); }
   else if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); togglePreview(); }
   else if (mod && e.key.toLowerCase() === 'w' && S.sel) { e.preventDefault(); removePage(S.sel); }
