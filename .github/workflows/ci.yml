@@ -61,4 +61,4 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/FlashNote.exe --generate-notes --title "KANO 闪记 ${GITHUB_REF_NAME}"
+        run: gh release create "${GITHUB_REF_NAME}" dist/FlashNote.exe --repo "${GITHUB_REPOSITORY}" --generate-notes --title "KANO 闪记 ${GITHUB_REF_NAME}"
