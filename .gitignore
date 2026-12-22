@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Build output
+/build/
+/dist/
+/release/
+*.spec.bak
+
+# Local runtime files
+config.json
+sync_state.json
+server.pid
+*.log
+tmp/
+
+# Local screenshots
+shot_*.png
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
